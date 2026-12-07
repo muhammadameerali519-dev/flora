@@ -4,7 +4,14 @@ import { COLLECTIONS } from '../data/products';
 import { useShop } from '../context/ShopContext';
 
 export const FeaturedCollections: React.FC = () => {
-  const { navigateToShopCategory } = useShop();
+  const { navigateToShopCategory, products } = useShop();
+
+  const getCollectionCount = (category: string) => {
+    if (category === 'New Arrivals') {
+      return products.filter((p) => p.isNewArrival).length;
+    }
+    return products.filter((p) => p.category === category).length;
+  };
 
   return (
     <section id="collections" className="py-24 bg-[#FFF9FC] relative">
@@ -45,7 +52,7 @@ export const FeaturedCollections: React.FC = () => {
               {/* Text & Action Overlay */}
               <div className="absolute inset-0 p-6 sm:p-8 flex flex-col justify-end text-white">
                 <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#FDE7F1] mb-1">
-                  CATEGORY · {col.itemCount} PIECES
+                  CATEGORY · {getCollectionCount(col.category)} PIECES
                 </span>
 
                 <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white uppercase mb-2">

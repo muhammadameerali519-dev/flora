@@ -145,6 +145,17 @@ export const Footer: React.FC = () => {
                 <MessageCircle className="w-4 h-4" />
                 <span>WhatsApp</span>
               </a>
+
+              <div className="pt-2">
+                <a
+                  href="https://wa.me/923264238154?text=Hello%20FLORA%20LUXE,%20I%20am%20interested%20in%20viewing%20more%20products."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block p-2.5 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-[#25D366] text-[10px] font-montserrat-extrabold uppercase tracking-wider hover:bg-[#25D366] hover:text-white transition-all text-center leading-snug"
+                >
+                  FOR MORE PRODUCTS CONTACT ON WHATSAPP
+                </a>
+              </div>
             </div>
           </div>
         </div>

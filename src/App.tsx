@@ -27,6 +27,7 @@ import { CheckoutModal } from './components/CheckoutModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ToastContainer } from './components/ToastContainer';
 import { AdminPortal } from './components/AdminPortal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
   const [welcomeComplete, setWelcomeComplete] = useState(false);
@@ -38,7 +39,8 @@ export default function App() {
   };
 
   return (
-    <ShopProvider>
+    <ErrorBoundary>
+      <ShopProvider>
       <div className="min-h-screen bg-white text-[#1a1a1a] flex flex-col font-sans selection:bg-[#fce7f3] selection:text-[#9f1239] pb-16 lg:pb-0">
         {/* Cinematic Welcome Experience */}
         {!welcomeComplete && (
@@ -107,6 +109,7 @@ export default function App() {
         {/* Toast Notification Container */}
         <ToastContainer />
       </div>
-    </ShopProvider>
+      </ShopProvider>
+    </ErrorBoundary>
   );
 }

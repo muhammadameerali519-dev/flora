@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Heart, ShoppingBag, Menu, X, Sparkles, ArrowRight, Lock } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Menu, X, Sparkles, ArrowRight, Lock, MessageCircle } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { FloraLogo } from './FloraLogo';
 
@@ -18,6 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onReplayWelcome }) => {
     setActiveTab,
     setIsAdminOpen,
     isAdminLoggedIn,
+    siteSettings,
   } = useShop();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -53,11 +54,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onReplayWelcome }) => {
   return (
     <header className="sticky top-0 z-40 w-full transition-all">
       {/* 6. TOP ANNOUNCEMENT BAR: Exact spec height: 40px, Luxury Rose Pink #E94F91, White text */}
-      <div className="h-10 bg-[#E94F91] text-white flex items-center justify-center px-4 text-center text-xs tracking-[0.16em] uppercase font-bold shadow-sm">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-white/90 shrink-0" />
-          <span>NEW COLLECTION · DISCOVER THE FLORA EDIT · DELIVERY EXCLUSIVELY ACROSS PAKISTAN</span>
-        </div>
+      <div className="h-10 bg-[#E94F91] text-white flex items-center justify-center px-3 sm:px-4 text-center text-[10px] sm:text-xs tracking-[0.14em] sm:tracking-[0.16em] uppercase font-bold shadow-sm">
+        <a
+          href="https://wa.me/923264238154?text=Hello%20FLORA%20LUXE,%20I%20would%20like%20to%20view%20more%20products%20and%20exclusive%20curations."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 hover:underline hover:opacity-95 transition-opacity"
+        >
+          <MessageCircle className="w-3.5 h-3.5 text-[#25D366] fill-[#25D366] shrink-0" />
+          <span>{siteSettings.announcementText || 'FOR MORE PRODUCTS CONTACT ON WHATSAPP: +92 326 4238154'}</span>
+          <span className="hidden md:inline text-white/70">·</span>
+          <span className="hidden md:inline text-white/90">DELIVERY ACROSS PAKISTAN</span>
+        </a>
       </div>
 
       {/* 7. NAVBAR: White with slight transparency, glass effect, thin pink border, smooth shadow */}

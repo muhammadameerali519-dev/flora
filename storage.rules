@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == '80880q0q0@gmail.com';
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
+    }
+
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if isBootstrappedAdmin() && (request.resource == null || isValidImageUpload());
+    }
+
+    match /gallery/{allPaths=**} {
+      allow read: if true;
+      allow write: if isBootstrappedAdmin() && (request.resource == null || isValidImageUpload());
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

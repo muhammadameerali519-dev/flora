@@ -294,6 +294,17 @@ export const ProductDetailModal: React.FC = () => {
                   <MessageCircle className="w-4 h-4 text-[#25D366] fill-[#25D366]" />
                   ORDER VIA WHATSAPP
                 </a>
+
+                {/* FOR MORE PRODUCTS CONTACT ON WHATSAPP CTA */}
+                <a
+                  href="https://wa.me/923264238154?text=Hello%20FLORA%20LUXE,%20I%20am%20viewing%20your%20products%20and%20would%20like%20to%20see%20more%20designs%20and%20catalog%20options."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 rounded-full bg-[#FFF0F6] hover:bg-[#FDE7F1] border border-[#F1D6E2] text-[#241B20] text-[11px] font-montserrat-extrabold tracking-wider uppercase transition-all duration-300 flex items-center justify-center gap-2 text-center"
+                >
+                  <span className="text-[#25D366] font-bold">●</span>
+                  FOR MORE PRODUCTS CONTACT ON WHATSAPP
+                </a>
               </div>
 
               {/* Trust Badges */}

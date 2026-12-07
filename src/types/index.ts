@@ -69,3 +69,34 @@ export interface CustomerInquiry {
   message: string;
   status: 'New' | 'In Progress' | 'Resolved';
 }
+
+export interface SocialPost {
+  id: string;
+  handle: string;
+  image: string;
+  caption: string;
+  likes: string;
+  order: number;
+}
+
+export interface SiteSettings {
+  brandIdentity: string;
+  whatsappNumber: string;
+  deliveryCoverage: string;
+  paymentPreference: string;
+  instagramHandle: string;
+  tiktokHandle: string;
+  ceoName: string;
+  announcementText?: string;
+}
+
+export interface AdminNotification {
+  id: string;
+  type: 'order' | 'inquiry' | 'system';
+  title: string;
+  message: string;
+  refId: string;
+  isRead: boolean;
+  createdAt: string;
+}
+

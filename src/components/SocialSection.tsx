@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, ExternalLink, Instagram } from 'lucide-react';
-import { SOCIAL_POSTS } from '../data/products';
+import { SocialPost } from '../types';
+import { useShop } from '../context/ShopContext';
 import { FloraLogo } from './FloraLogo';
 
 const TikTokIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
@@ -10,10 +11,11 @@ const TikTokIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 );
 
 export const SocialSection: React.FC = () => {
-  const [activeModalPost, setActiveModalPost] = useState<typeof SOCIAL_POSTS[0] | null>(null);
+  const { socialPosts } = useShop();
+  const [activeModalPost, setActiveModalPost] = useState<SocialPost | null>(null);
 
-  // Ensure exactly 9 posts for the 3x3 gallery
-  const galleryPosts = SOCIAL_POSTS.slice(0, 9);
+  // Ensure up to 9 posts for the 3x3 gallery
+  const galleryPosts = socialPosts.slice(0, 9);
 
   return (
     <section className="py-24 bg-white relative border-t border-[#F1D6E2]/50">

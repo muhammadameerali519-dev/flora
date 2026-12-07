@@ -1,12 +1,64 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, CartItem, CustomerOrder, CustomerInquiry, OrderStatus } from '../types';
-import { PRODUCTS as INITIAL_PRODUCTS } from '../data/products';
+import { User } from 'firebase/auth';
+import {
+  Product,
+  CartItem,
+  CustomerOrder,
+  CustomerInquiry,
+  OrderStatus,
+  SocialPost,
+  SiteSettings,
+  AdminNotification,
+} from '../types';
+import { SOCIAL_POSTS as DEFAULT_SOCIAL_POSTS } from '../data/products';
+import {
+  AdminProfile,
+  subscribeAuthState,
+  loginWithGoogleAdmin,
+  loginWithEmailAdmin,
+  resetAdminPassword,
+  logoutAdmin,
+} from '../services/authService';
+import {
+  subscribeToProducts,
+  createProductDoc,
+  updateProductDoc,
+  deleteProductDoc,
+  deleteAllProductsBatch,
+  subscribeToOrders,
+  createOrderWithNotification,
+  updateOrderStatusDoc,
+  deleteAllOrdersBatch,
+  subscribeToInquiries,
+  createInquiryWithNotification,
+  updateInquiryStatusDoc,
+  deleteInquiryDoc,
+  subscribeToNotifications,
+  markNotificationReadDoc,
+  deleteNotificationDoc,
+  subscribeToSiteSettings,
+  saveSiteSettingsDoc,
+  subscribeToSocialPosts,
+  upsertSocialPostDoc,
+  deleteSocialPostDoc,
+} from '../services/firestoreService';
 
-interface Toast {
+export interface Toast {
   id: string;
   message: string;
   subtext?: string;
 }
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  brandIdentity: 'FLORA LUXE (International Luxury House)',
+  whatsappNumber: '+92 326 4238154',
+  deliveryCoverage: 'Nationwide Pakistan (100% Coverage)',
+  paymentPreference: 'Advance Payment & Wire Transfer',
+  instagramHandle: '@flora.luxe44',
+  tiktokHandle: '@flora.luxe44',
+  ceoName: 'Founder & CEO Noor Bajwa',
+  announcementText: 'FOR MORE PRODUCTS CONTACT ON WHATSAPP: +92 326 4238154',
+};
 
 interface ShopContextType {
   // Cart
@@ -21,7 +73,7 @@ interface ShopContextType {
   setIsCartOpen: (open: boolean) => void;
 
   // Wishlist
-  wishlist: string[]; // product IDs
+  wishlist: string[];
   toggleWishlist: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
   isWishlistOpen: boolean;
@@ -50,97 +102,105 @@ interface ShopContextType {
   setSelectedCategoryFilter: (cat: string) => void;
   navigateToShopCategory: (category: string) => void;
 
-  // Products state (can be edited/added/deleted by admin)
+  // Products (Cloud Firestore)
   products: Product[];
-  updateProduct: (updated: Product) => void;
-  addProduct: (newProduct: Product) => void;
-  deleteProduct: (productId: string) => void;
-  clearAllProducts: () => void;
+  isCatalogLoading: boolean;
+  updateProduct: (updated: Product) => Promise<void>;
+  addProduct: (newProduct: Product) => Promise<void>;
+  deleteProduct: (productId: string) => Promise<void>;
+  clearAllProducts: () => Promise<void>;
 
-  // Orders state
+  // Orders (Cloud Firestore)
   orders: CustomerOrder[];
-  addCustomerOrder: (order: Omit<CustomerOrder, 'id' | 'createdAt' | 'status'>) => CustomerOrder;
-  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
-  clearAllOrders: () => void;
+  addCustomerOrder: (order: Omit<CustomerOrder, 'id' | 'createdAt' | 'status'>) => Promise<CustomerOrder>;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  clearAllOrders: () => Promise<void>;
 
-  // Inquiries state
+  // Inquiries (Cloud Firestore)
   inquiries: CustomerInquiry[];
-  addInquiry: (inquiry: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>) => void;
-  updateInquiryStatus: (id: string, status: 'New' | 'In Progress' | 'Resolved') => void;
+  addInquiry: (inquiry: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>) => Promise<CustomerInquiry>;
+  updateInquiryStatus: (id: string, status: 'New' | 'In Progress' | 'Resolved') => Promise<void>;
+  deleteInquiry: (id: string) => Promise<void>;
 
-  // Admin Portal State
+  // Social Gallery & Website Settings (Cloud Firestore)
+  socialPosts: SocialPost[];
+  upsertSocialPost: (post: SocialPost) => Promise<void>;
+  deleteSocialPost: (postId: string) => Promise<void>;
+  siteSettings: SiteSettings;
+  saveSiteSettings: (settings: SiteSettings) => Promise<void>;
+
+  // Admin Notifications (Cloud Firestore)
+  notifications: AdminNotification[];
+  unreadNotificationsCount: number;
+  markNotificationRead: (id: string, isRead?: boolean) => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+
+  // Firebase Auth & RBAC
+  authReady: boolean;
+  adminUser: User | null;
+  adminProfile: AdminProfile | null;
   isAdminOpen: boolean;
   setIsAdminOpen: (open: boolean) => void;
   isAdminLoggedIn: boolean;
-  adminLogin: (user: string, pass: string) => boolean;
-  adminLogout: () => void;
+  loginWithGoogle: () => Promise<void>;
+  loginWithEmail: (email: string, pass: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  adminLogout: () => Promise<void>;
 }
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
-export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // All products removed as requested
-  const [products, setProducts] = useState<Product[]>(() => {
-    try {
-      localStorage.removeItem('flora_luxe_products');
-      localStorage.removeItem('flora_luxe_products_rs');
-      const saved = localStorage.getItem('flora_luxe_products_clean');
-      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
-    } catch {
-      return INITIAL_PRODUCTS;
-    }
-  });
+const DEFAULT_FALLBACK_SOCIAL: SocialPost[] = DEFAULT_SOCIAL_POSTS.map((p, idx) => ({
+  id: p.id,
+  handle: p.handle,
+  image: p.image,
+  caption: p.caption,
+  likes: p.likes,
+  order: idx,
+}));
 
-  // Cart
+export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Catalog state synced from Firestore
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isCatalogLoading, setIsCatalogLoading] = useState<boolean>(true);
+
+  // Cart & Wishlist persisted locally for guest shopping convenience
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
-      localStorage.removeItem('flora_luxe_cart');
-      return [];
+      const saved = localStorage.getItem('flora_luxe_cart_v2');
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
   });
 
-  // Wishlist
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
-      localStorage.removeItem('flora_luxe_wishlist');
-      return [];
-    } catch {
-      return [];
-    }
-  });
-
-  // Orders: Empty
-  const [orders, setOrders] = useState<CustomerOrder[]>(() => {
-    try {
-      localStorage.removeItem('flora_luxe_orders');
-      const saved = localStorage.getItem('flora_luxe_orders_pkr');
+      const saved = localStorage.getItem('flora_luxe_wishlist_v2');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
   });
 
-  // Inquiries
-  const [inquiries, setInquiries] = useState<CustomerInquiry[]>(() => {
-    try {
-      const saved = localStorage.getItem('flora_luxe_inquiries');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Admin-protected collections (populated only when authenticated as verified Admin)
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
+  const [inquiries, setInquiries] = useState<CustomerInquiry[]>([]);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
 
-  // Admin Auth State: Locked by default for security, requires password every time
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
-    try {
-      localStorage.removeItem('flora_admin_authenticated');
-    } catch {}
-    return false;
-  });
+  // Public content collections synced from Firestore
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>(DEFAULT_FALLBACK_SOCIAL);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+
+  // Firebase Auth state
+  const [authReady, setAuthReady] = useState(false);
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
+  const isAdminLoggedIn = Boolean(authReady && adminUser && adminProfile);
+
+  // Modals & UI state
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -156,49 +216,113 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     total: number;
   } | null>(null);
 
-  // Sync products to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('flora_luxe_products_clean', JSON.stringify(products));
-    } catch {}
-  }, [products]);
+  const showToast = (message: string, subtext?: string) => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts((prev) => [...prev, { id, message, subtext }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  };
 
-  // Sync cart
+  // 1. Subscribe to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = subscribeAuthState((user, profile) => {
+      setAdminUser(user);
+      setAdminProfile(profile);
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  // 2. Subscribe to public storefront catalog, social posts, and site settings
+  useEffect(() => {
+    const unsubProducts = subscribeToProducts(
+      (items) => {
+        setProducts(items);
+        setIsCatalogLoading(false);
+      },
+      (err) => {
+        console.error('Products stream error:', err);
+        setIsCatalogLoading(false);
+      }
+    );
+
+    const unsubSocial = subscribeToSocialPosts(
+      (items) => {
+        if (items.length > 0) {
+          setSocialPosts(items);
+        } else {
+          setSocialPosts(DEFAULT_FALLBACK_SOCIAL);
+        }
+      },
+      (err) => {
+        console.warn('Social posts listener fallback active:', err.message);
+      }
+    );
+
+    const unsubSettings = subscribeToSiteSettings(
+      (settings) => {
+        if (settings) {
+          setSiteSettings(settings);
+        }
+      },
+      (err) => {
+        console.warn('Site settings listener notice:', err.message);
+      }
+    );
+
+    return () => {
+      unsubProducts();
+      unsubSocial();
+      unsubSettings();
+    };
+  }, []);
+
+  // 3. Subscribe to Admin-only PII collections ONLY when authReady && verified admin
+  useEffect(() => {
+    if (!authReady || !isAdminLoggedIn) {
+      setOrders([]);
+      setInquiries([]);
+      setNotifications([]);
+      return;
+    }
+
+    const unsubOrders = subscribeToOrders(
+      (items) => setOrders(items),
+      (err) => console.error('Orders subscription error:', err)
+    );
+
+    const unsubInquiries = subscribeToInquiries(
+      (items) => setInquiries(items),
+      (err) => console.error('Inquiries subscription error:', err)
+    );
+
+    const unsubNotifications = subscribeToNotifications(
+      (items) => setNotifications(items),
+      (err) => console.error('Notifications subscription error:', err)
+    );
+
+    return () => {
+      unsubOrders();
+      unsubInquiries();
+      unsubNotifications();
+    };
+  }, [authReady, isAdminLoggedIn]);
+
+  // Persist local cart & wishlist
   useEffect(() => {
     try {
       localStorage.setItem('flora_luxe_cart_v2', JSON.stringify(cart));
     } catch {}
   }, [cart]);
 
-  // Sync wishlist
   useEffect(() => {
     try {
       localStorage.setItem('flora_luxe_wishlist_v2', JSON.stringify(wishlist));
     } catch {}
   }, [wishlist]);
 
-  // Sync orders
-  useEffect(() => {
-    try {
-      localStorage.setItem('flora_luxe_orders_pkr', JSON.stringify(orders));
-    } catch {}
-  }, [orders]);
-
-  // Sync inquiries
-  useEffect(() => {
-    try {
-      localStorage.setItem('flora_luxe_inquiries', JSON.stringify(inquiries));
-    } catch {}
-  }, [inquiries]);
-
-  const showToast = (message: string, subtext?: string) => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, message, subtext }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
-  };
-
+  // Cart Actions
   const addToCart = (
     product: Product,
     quantity = 1,
@@ -271,9 +395,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = () => setCart([]);
 
   const toggleWishlist = (productId: string) => {
     const exists = wishlist.includes(productId);
@@ -304,115 +426,121 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Product mutations
-  const updateProduct = (updated: Product) => {
-    setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-    showToast('Catalog Updated', `${updated.name} modified successfully`);
+  // Firestore Product Mutations
+  const addProduct = async (newProduct: Product) => {
+    await createProductDoc(newProduct);
+    showToast('Product Saved to Cloud', `${newProduct.name} published live`);
   };
 
-  const addProduct = (newProduct: Product) => {
-    setProducts((prev) => [newProduct, ...prev]);
-    showToast('Product Created', `${newProduct.name} added to catalog`);
+  const updateProduct = async (updated: Product) => {
+    await updateProductDoc(updated);
+    showToast('Catalog Updated', `${updated.name} synced to Firestore`);
   };
 
-  const deleteProduct = (productId: string) => {
+  const deleteProduct = async (productId: string) => {
     const target = products.find((p) => p.id === productId);
-    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    await deleteProductDoc(productId);
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
     setWishlist((prev) => prev.filter((id) => id !== productId));
     showToast('Product Deleted', target ? `${target.name} removed from catalog` : 'Item removed');
   };
 
-  const clearAllProducts = () => {
-    setProducts([]);
+  const clearAllProducts = async () => {
+    const ids = products.map((p) => p.id);
+    if (ids.length === 0) return;
+    await deleteAllProductsBatch(ids);
     setCart([]);
     setWishlist([]);
-    try {
-      localStorage.removeItem('flora_luxe_products_clean');
-      localStorage.removeItem('flora_luxe_products_rs');
-      localStorage.removeItem('flora_luxe_products');
-    } catch {}
-    showToast('Catalog Cleared', 'All products have been removed');
+    showToast('Catalog Cleared', 'All products removed from Firestore');
   };
 
-  // Order mutations
-  const addCustomerOrder = (orderData: Omit<CustomerOrder, 'id' | 'createdAt' | 'status'>) => {
-    const newOrder: CustomerOrder = {
-      ...orderData,
-      id: `ord-${Date.now().toString().slice(-6)}`,
-      createdAt: new Date().toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }),
-      status: 'Pending'
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    return newOrder;
+  // Firestore Order Mutations
+  const addCustomerOrder = async (
+    orderData: Omit<CustomerOrder, 'id' | 'createdAt' | 'status'>
+  ): Promise<CustomerOrder> => {
+    return await createOrderWithNotification(orderData);
   };
 
-  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
-    );
+  const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
+    await updateOrderStatusDoc(orderId, status);
     showToast('Order Status Updated', `Status set to ${status}`);
   };
 
-  const clearAllOrders = () => {
-    setOrders([]);
-    try {
-      localStorage.removeItem('flora_luxe_orders');
-      localStorage.removeItem('flora_luxe_orders_pkr');
-    } catch {}
-    showToast('Orders Cleared', 'All order records have been reset');
+  const clearAllOrders = async () => {
+    const ids = orders.map((o) => o.id);
+    if (ids.length === 0) return;
+    await deleteAllOrdersBatch(ids);
+    showToast('Orders Cleared', 'All order records removed');
   };
 
-  // Inquiry mutations
-  const addInquiry = (data: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>) => {
-    const newInquiry: CustomerInquiry = {
-      ...data,
-      id: `inq-${Date.now().toString().slice(-6)}`,
-      createdAt: new Date().toLocaleString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }),
-      status: 'New'
-    };
-    setInquiries((prev) => [newInquiry, ...prev]);
+  // Firestore Inquiry Mutations
+  const addInquiry = async (
+    data: Omit<CustomerInquiry, 'id' | 'createdAt' | 'status'>
+  ): Promise<CustomerInquiry> => {
+    return await createInquiryWithNotification(data);
   };
 
-  const updateInquiryStatus = (id: string, status: 'New' | 'In Progress' | 'Resolved') => {
-    setInquiries((prev) =>
-      prev.map((inq) => (inq.id === id ? { ...inq, status } : inq))
-    );
+  const updateInquiryStatus = async (
+    id: string,
+    status: 'New' | 'In Progress' | 'Resolved'
+  ) => {
+    await updateInquiryStatusDoc(id, status);
     showToast('Inquiry Updated', `Status marked as ${status}`);
   };
 
-  // Admin login check with strict master password
-  const adminLogin = (user: string, pass: string): boolean => {
-    const normalizedUser = user.trim().toLowerCase();
-    const normalizedPass = pass.trim();
-
-    const validUsernames = ['admin', 'flora.admin', 'floraluxe', 'noor', 'noorbajwa'];
-
-    if (
-      validUsernames.includes(normalizedUser) &&
-      normalizedPass === 'flora@luxe2026'
-    ) {
-      setIsAdminLoggedIn(true);
-      showToast('Welcome, Administrator', 'Access granted to FLORA LUXE Portal');
-      return true;
-    }
-    return false;
+  const deleteInquiry = async (id: string) => {
+    await deleteInquiryDoc(id);
+    showToast('Inquiry Deleted', 'Record removed from Firestore');
   };
 
-  const adminLogout = () => {
-    setIsAdminLoggedIn(false);
+  // Social Gallery & Settings Mutations
+  const upsertSocialPost = async (post: SocialPost) => {
+    await upsertSocialPostDoc(post);
+    showToast('Gallery Updated', 'Social post saved to Firestore');
+  };
+
+  const deleteSocialPost = async (postId: string) => {
+    await deleteSocialPostDoc(postId);
+    showToast('Gallery Post Deleted', 'Post removed from Firestore');
+  };
+
+  const saveSiteSettings = async (settings: SiteSettings) => {
+    await saveSiteSettingsDoc(settings);
+    showToast('Maison Settings Saved', 'Configuration updated in Firestore');
+  };
+
+  // Notifications Mutations
+  const markNotificationRead = async (id: string, isRead = true) => {
+    await markNotificationReadDoc(id, isRead);
+  };
+
+  const deleteNotification = async (id: string) => {
+    await deleteNotificationDoc(id);
+  };
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+  // Firebase Auth Handlers
+  const loginWithGoogle = async () => {
+    const { profile } = await loginWithGoogleAdmin();
+    setAdminProfile(profile);
+    showToast('Welcome, Administrator', `Signed in as ${profile.email}`);
+  };
+
+  const loginWithEmail = async (email: string, pass: string) => {
+    const { profile } = await loginWithEmailAdmin(email, pass);
+    setAdminProfile(profile);
+    showToast('Welcome, Administrator', `Signed in as ${profile.email}`);
+  };
+
+  const sendPasswordReset = async (email: string) => {
+    await resetAdminPassword(email);
+    showToast('Reset Email Sent', `Check ${email} for password reset instructions`);
+  };
+
+  const adminLogout = async () => {
+    await logoutAdmin();
+    setAdminProfile(null);
     showToast('Signed Out', 'Admin session ended securely');
   };
 
@@ -451,6 +579,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSelectedCategoryFilter,
         navigateToShopCategory,
         products,
+        isCatalogLoading,
         updateProduct,
         addProduct,
         deleteProduct,
@@ -462,10 +591,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         inquiries,
         addInquiry,
         updateInquiryStatus,
+        deleteInquiry,
+        socialPosts,
+        upsertSocialPost,
+        deleteSocialPost,
+        siteSettings,
+        saveSiteSettings,
+        notifications,
+        unreadNotificationsCount,
+        markNotificationRead,
+        deleteNotification,
+        authReady,
+        adminUser,
+        adminProfile,
         isAdminOpen,
         setIsAdminOpen,
         isAdminLoggedIn,
-        adminLogin,
+        loginWithGoogle,
+        loginWithEmail,
+        sendPasswordReset,
         adminLogout,
       }}
     >

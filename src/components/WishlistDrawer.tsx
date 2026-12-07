@@ -1,10 +1,10 @@
 import React from 'react';
 import { X, Heart, ShoppingBag, Trash2 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
-import { PRODUCTS } from '../data/products';
 
 export const WishlistDrawer: React.FC = () => {
   const {
+    products,
     wishlist,
     isWishlistOpen,
     setIsWishlistOpen,
@@ -15,7 +15,7 @@ export const WishlistDrawer: React.FC = () => {
 
   if (!isWishlistOpen) return null;
 
-  const savedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+  const savedProducts = products.filter((p) => wishlist.includes(p.id));
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">

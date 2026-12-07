@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingBag, MessageCircle } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 
 export const NewArrivalsGrid: React.FC = () => {
@@ -176,6 +176,39 @@ export const NewArrivalsGrid: React.FC = () => {
             </AnimatePresence>
           </motion.div>
         )}
+
+        {/* FOR MORE PRODUCTS CONTACT ON WHATSAPP Banner */}
+        <div className="mt-14 max-w-4xl mx-auto">
+          <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-[#FFF0F6] via-[#FDE7F1] to-[#FFF0F6] border-2 border-[#F1D6E2] p-6 sm:p-10 shadow-lg">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left relative z-10">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#F1D6E2] text-[11px] font-black uppercase tracking-widest text-[#E94F91] shadow-xs">
+                  <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
+                  Exclusive Atelier Catalog
+                </div>
+                <h3 className="text-xl sm:text-2xl lg:text-3xl font-montserrat-extrabold uppercase text-[#241B20] tracking-tight">
+                  FOR MORE PRODUCTS CONTACT ON WHATSAPP
+                </h3>
+                <p className="text-xs sm:text-sm text-[#806F77] font-medium max-w-xl">
+                  Looking for unreleased luxury pieces, custom jewelry designs, matching sets, or bridal curations? Connect directly with our concierge team.
+                </p>
+              </div>
+
+              <a
+                href="https://wa.me/923264238154?text=Hello%20FLORA%20LUXE%20Concierge,%20I%20would%20like%20to%20view%20more%20products%20and%20exclusive%20catalog%20curations."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs sm:text-sm font-montserrat-extrabold uppercase tracking-wider shadow-md hover:shadow-xl hover:scale-105 active:scale-95 transition-all whitespace-nowrap shrink-0"
+              >
+                <MessageCircle className="w-5 h-5 fill-current" />
+                <span>Chat on WhatsApp</span>
+              </a>
+            </div>
+
+            {/* Subtle background embellishment */}
+            <div className="absolute -right-8 -bottom-8 w-44 h-44 rounded-full bg-[#E94F91]/10 blur-2xl pointer-events-none" />
+          </div>
+        </div>
       </div>
     </section>
   );

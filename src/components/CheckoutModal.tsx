@@ -12,6 +12,7 @@ export const CheckoutModal: React.FC = () => {
     lastConfirmedOrder,
     setLastConfirmedOrder,
     addCustomerOrder,
+    showToast,
   } = useShop();
 
   const [form, setForm] = useState({
@@ -25,16 +26,20 @@ export const CheckoutModal: React.FC = () => {
   });
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   if (!isCheckoutOpen) return null;
 
-  const handleSubmitOrder = (e: React.FormEvent) => {
+  const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isProcessing || cart.length === 0) return;
+
+    setSubmitError('');
     setIsProcessing(true);
 
-    setTimeout(() => {
+    try {
       const orderId = `FL-${Math.floor(100000 + Math.random() * 900000)}`;
-      addCustomerOrder({
+      await addCustomerOrder({
         orderNumber: orderId,
         customerName: form.fullName,
         phone: form.phone,
@@ -53,8 +58,17 @@ export const CheckoutModal: React.FC = () => {
         total: cartSubtotal,
       });
       clearCart();
+      showToast('Order Recorded', `Order #${orderId} submitted securely`);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit your order right now. Please verify your details and try again.';
+      setSubmitError(msg.startsWith('{') ? 'Unable to submit order. Please verify all fields are valid.' : msg);
+      showToast('Order Submission Failed', 'Please review the form and try again');
+    } finally {
       setIsProcessing(false);
-    }, 700);
+    }
   };
 
   const handleClose = () => {
@@ -163,6 +177,11 @@ export const CheckoutModal: React.FC = () => {
           ) : (
             /* Checkout Form View */
             <form onSubmit={handleSubmitOrder} className="space-y-6">
+              {submitError && (
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                  {submitError}
+                </div>
+              )}
               {/* Order total header */}
               <div className="p-4 rounded-2xl bg-[#FFF0F6] border border-[#F1D6E2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>

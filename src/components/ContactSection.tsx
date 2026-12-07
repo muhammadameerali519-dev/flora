@@ -10,7 +10,7 @@ const TikTokIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 );
 
 export const ContactSection: React.FC = () => {
-  const { addInquiry } = useShop();
+  const { addInquiry, showToast } = useShop();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -21,20 +21,29 @@ export const ContactSection: React.FC = () => {
 
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setSubmitError('');
     setIsSubmitting(true);
-    addInquiry({
-      name: formData.name,
-      phone: formData.phone,
-      email: formData.email,
-      message: formData.message,
-    });
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await addInquiry({
+        name: formData.name,
+        phone: formData.phone,
+        email: formData.email,
+        message: formData.message,
+      });
       setSubmitted(true);
-    }, 600);
+      showToast('Inquiry Sent', 'Your message has been delivered to our concierge');
+    } catch {
+      setSubmitError('Unable to send your inquiry right now. Please double-check your entries or use WhatsApp.');
+      showToast('Submission Failed', 'Please verify your details and try again');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const whatsappDirectUrl = `https://wa.me/923264238154?text=${encodeURIComponent(
@@ -189,6 +198,12 @@ export const ContactSection: React.FC = () => {
                       Please provide your details below and our team will be in touch.
                     </p>
                   </div>
+
+                  {submitError && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                      {submitError}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
