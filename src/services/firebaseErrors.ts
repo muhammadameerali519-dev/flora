@@ -72,7 +72,7 @@ export function getFriendlyAuthError(error: unknown): string {
     case 'auth/popup-blocked':
       return 'Sign-in popup was blocked by your browser. Please allow popups and try again.';
     case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method). Please use "Continue with Google" or enable Email/Password in Firebase Console.';
+      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method). Please enable Email/Password in Firebase Console.';
     case 'auth/network-request-failed':
       return 'Network error while connecting to Firebase Authentication. Please check your connection.';
     default:

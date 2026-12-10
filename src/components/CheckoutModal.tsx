@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, CheckCircle, ShieldCheck, Truck, MessageCircle } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
+import { LUXE_EASE } from './AntiGravityPrimitives';
 
 export const CheckoutModal: React.FC = () => {
   const {
@@ -15,20 +17,28 @@ export const CheckoutModal: React.FC = () => {
     showToast,
   } = useShop();
 
-  const [form, setForm] = useState({
-    fullName: '',
-    phone: '',
-    email: '',
-    address: '',
-    city: '',
-    paymentMethod: 'Bank Wire / Online Transfer',
-    specialInstructions: '',
+  const [form, setForm] = useState(() => {
+    const defaults = {
+      fullName: '',
+      phone: '',
+      email: '',
+      address: '',
+      city: '',
+      paymentMethod: 'Bank Wire / Online Transfer',
+      specialInstructions: '',
+    };
+    try {
+      const saved = localStorage.getItem('flora_luxe_customer_profile_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return { ...defaults, ...parsed, specialInstructions: '' };
+      }
+    } catch {}
+    return defaults;
   });
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [submitError, setSubmitError] = useState('');
-
-  if (!isCheckoutOpen) return null;
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +49,7 @@ export const CheckoutModal: React.FC = () => {
 
     try {
       const orderId = `FL-${Math.floor(100000 + Math.random() * 900000)}`;
-      await addCustomerOrder({
+      const createdOrder = await addCustomerOrder({
         orderNumber: orderId,
         customerName: form.fullName,
         phone: form.phone,
@@ -51,6 +61,25 @@ export const CheckoutModal: React.FC = () => {
         total: cartSubtotal,
         paymentMethod: form.paymentMethod,
       });
+
+      // Save customer profile & order receipt locally so user data persists across sessions
+      try {
+        localStorage.setItem(
+          'flora_luxe_customer_profile_v2',
+          JSON.stringify({
+            fullName: form.fullName,
+            phone: form.phone,
+            email: form.email,
+            address: form.address,
+            city: form.city,
+            paymentMethod: form.paymentMethod,
+          })
+        );
+        const prevOrdersRaw = localStorage.getItem('flora_luxe_user_orders_v2');
+        const prevOrders = prevOrdersRaw ? JSON.parse(prevOrdersRaw) : [];
+        const updatedOrders = [createdOrder, ...prevOrders].slice(0, 20);
+        localStorage.setItem('flora_luxe_user_orders_v2', JSON.stringify(updatedOrders));
+      } catch {}
 
       setLastConfirmedOrder({
         orderId,
@@ -79,29 +108,44 @@ export const CheckoutModal: React.FC = () => {
   const confirmedOrder = lastConfirmedOrder;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#fce7f3] relative">
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-[#fce7f3] flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-serif font-medium tracking-[0.16em] uppercase text-[#121212]">
-              {confirmedOrder ? 'ORDER CONFIRMED' : 'BESPOKE CHECKOUT'}
-            </h2>
-            <span className="text-[10px] text-[#737373] tracking-widest uppercase block">
-              FLORA LUXE INTERNATIONAL MAISON
-            </span>
-          </div>
-          <button
-            onClick={handleClose}
-            aria-label="Close checkout"
-            className="p-2 rounded-full text-[#4A4A4A] hover:bg-[#FFF0F5] hover:text-[#121212] transition-colors"
+    <AnimatePresence>
+      {isCheckoutOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={handleClose}
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#241B20]/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 14 }}
+            transition={{ duration: 0.35, ease: LUXE_EASE }}
+            onClick={(e) => e.stopPropagation()}
+            className="glass-antigravity glow-border-luxe pink-glow-lg bg-white/95 rounded-[28px] max-w-2xl w-full max-h-[92vh] overflow-y-auto relative"
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+            {/* Header */}
+            <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl px-6 py-4 border-b border-[#F1D6E2] flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-serif font-medium tracking-[0.16em] uppercase text-[#241B20]">
+                  {confirmedOrder ? 'ORDER CONFIRMED' : 'BESPOKE CHECKOUT'}
+                </h2>
+                <span className="text-[10px] text-[#806F77] tracking-widest uppercase block">
+                  FLORA LUXE INTERNATIONAL MAISON
+                </span>
+              </div>
+              <button
+                onClick={handleClose}
+                aria-label="Close checkout"
+                className="p-2 rounded-2xl text-[#806F77] hover:bg-[#FFF0F6] hover:text-[#241B20] transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-        {/* Content */}
-        <div className="p-6 sm:p-8">
+            {/* Content */}
+            <div className="p-6 sm:p-8">
           {confirmedOrder ? (
             /* Order Receipt View */
             <div className="text-center py-6">
@@ -333,10 +377,10 @@ export const CheckoutModal: React.FC = () => {
                       type="button"
                       key={method}
                       onClick={() => setForm({ ...form, paymentMethod: method })}
-                      className={`p-3 rounded-xl border text-xs font-medium text-left transition-all ${
+                      className={`p-3 rounded-2xl border text-xs font-medium text-left transition-all ${
                         form.paymentMethod === method
-                          ? 'border-[#C8728D] bg-[#FFF0F5] text-[#9f1239] shadow-sm font-semibold'
-                          : 'border-[#fce7f3] bg-white text-[#4A4A4A] hover:bg-[#FFFBFD]'
+                          ? 'border-[#E94F91]/60 bg-[#FFF0F6] text-[#9f1239] pink-glow font-semibold'
+                          : 'border-[#F1D6E2] bg-white/80 text-[#4A4A4A] hover:bg-[#FFF9FC]'
                       }`}
                     >
                       {method}
@@ -346,11 +390,11 @@ export const CheckoutModal: React.FC = () => {
               </div>
 
               {/* Submit CTA */}
-              <div className="pt-4 border-t border-[#fce7f3] space-y-3">
+              <div className="pt-4 border-t border-[#F1D6E2] space-y-3">
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full py-4 rounded-full bg-gradient-to-r from-[#F47C9E] via-[#E64E7A] to-[#C8728D] text-white text-xs font-semibold tracking-[0.2em] uppercase shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                  className="btn-shimmer w-full py-4 rounded-2xl bg-gradient-to-r from-[#E94F91] via-[#D93D7E] to-[#C93673] text-white text-xs font-semibold tracking-[0.2em] uppercase pink-glow-lg transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {isProcessing ? (
                     <span>CONFIRMING BESPOKE ORDER...</span>
@@ -361,19 +405,21 @@ export const CheckoutModal: React.FC = () => {
 
                 <div className="flex items-center justify-center gap-6 text-[10px] text-[#737373] pt-1">
                   <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#C8728D]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#E94F91]" />
                     Insured Maison Packaging
                   </span>
                   <span className="flex items-center gap-1">
-                    <Truck className="w-3.5 h-3.5 text-[#C8728D]" />
+                    <Truck className="w-3.5 h-3.5 text-[#E94F91]" />
                     Express Tracked Courier
                   </span>
                 </div>
               </div>
             </form>
           )}
-        </div>
-      </div>
-    </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

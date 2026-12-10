@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { ShopProvider } from './context/ShopContext';
 import { WelcomeExperience } from './components/WelcomeExperience';
 import { Navbar } from './components/Navbar';
@@ -28,6 +29,11 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { ToastContainer } from './components/ToastContainer';
 import { AdminPortal } from './components/AdminPortal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import {
+  AntiGravityCanvas,
+  CursorGlowField,
+  ScrollProgressOrbital,
+} from './components/AntiGravityPrimitives';
 
 export default function App() {
   const [welcomeComplete, setWelcomeComplete] = useState(false);
@@ -40,76 +46,87 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <ShopProvider>
-      <div className="min-h-screen bg-white text-[#1a1a1a] flex flex-col font-sans selection:bg-[#fce7f3] selection:text-[#9f1239] pb-16 lg:pb-0">
-        {/* Cinematic Welcome Experience */}
-        {!welcomeComplete && (
-          <WelcomeExperience
-            onComplete={() => {
-              setWelcomeComplete(true);
-              setForceWelcome(false);
-            }}
-            forceShow={forceWelcome}
-          />
-        )}
+      <MotionConfig reducedMotion="user">
+        <ShopProvider>
+          <div className="min-h-screen bg-[#FFF9FC] text-[#241B20] relative flex flex-col font-sans selection:bg-[#FDE7F1] selection:text-[#C93673] pb-16 lg:pb-0 overflow-x-clip">
+            {/* Orbital Top Scroll Progress Line */}
+            <ScrollProgressOrbital />
 
-        {/* Global Navigation */}
-        <Navbar onReplayWelcome={handleReplayWelcome} />
+            {/* Subtle Global Anti-Gravity Atmosphere */}
+            <AntiGravityCanvas />
 
-        {/* Main Content Sections */}
-        <main className="flex-1">
-          {/* 1. Hero Section */}
-          <Hero />
+            {/* Interactive Desktop Cursor Glow */}
+            <CursorGlowField />
 
-          {/* 2. Brand Statement */}
-          <BrandStatement />
+            {/* Cinematic Welcome Experience */}
+            {!welcomeComplete && (
+              <WelcomeExperience
+                onComplete={() => {
+                  setWelcomeComplete(true);
+                  setForceWelcome(false);
+                }}
+                forceShow={forceWelcome}
+              />
+            )}
 
-          {/* 3. Featured Collections */}
-          <FeaturedCollections />
+            {/* Global Navigation */}
+            <Navbar onReplayWelcome={handleReplayWelcome} />
 
-          {/* 4. Bestsellers Carousel ("THE FLORA EDIT") */}
-          <BestsellersCarousel />
+            {/* Main Content Sections */}
+            <main className="flex-1 relative z-10">
+              {/* 1. Hero Section */}
+              <Hero />
 
-          {/* 5. New Arrivals Grid with Smooth Filtering */}
-          <NewArrivalsGrid />
+              {/* 2. Brand Statement */}
+              <BrandStatement />
 
-          {/* 6. Luxury Promotion Banner */}
-          <LuxuryPromotion />
+              {/* 3. Featured Collections */}
+              <FeaturedCollections />
 
-          {/* 7. Why FLORA LUXE */}
-          <WhyFloraLuxe />
+              {/* 4. Bestsellers Carousel ("THE FLORA EDIT") */}
+              <BestsellersCarousel />
 
-          {/* 8. Social Media Section & Instagram Gallery */}
-          <SocialSection />
+              {/* 5. New Arrivals Grid with Smooth Filtering */}
+              <NewArrivalsGrid />
 
-          {/* 9. About FLORA LUXE (Heritage & CEO Noor Bajwa) */}
-          <AboutSection />
+              {/* 6. Luxury Promotion Banner */}
+              <LuxuryPromotion />
 
-          {/* 10. Contact Section & Direct WhatsApp Inquiries */}
-          <ContactSection />
-        </main>
+              {/* 7. Why FLORA LUXE */}
+              <WhyFloraLuxe />
 
-        {/* Minimalist Luxury Footer */}
-        <Footer />
+              {/* 8. Social Media Section & Instagram Gallery */}
+              <SocialSection />
 
-        {/* Floating WhatsApp Button */}
-        <WhatsAppFloatingButton />
+              {/* 9. About FLORA LUXE (Heritage & CEO Noor Bajwa) */}
+              <AboutSection />
 
-        {/* Mobile iOS-style Bottom Navigation */}
-        <MobileBottomNav />
+              {/* 10. Contact Section & Direct WhatsApp Inquiries */}
+              <ContactSection />
+            </main>
 
-        {/* Interactive Modals & Drawers */}
-        <ProductDetailModal />
-        <CartDrawer />
-        <WishlistDrawer />
-        <SearchModal />
-        <CheckoutModal />
-        <AdminPortal />
+            {/* Minimalist Luxury Footer */}
+            <Footer />
 
-        {/* Toast Notification Container */}
-        <ToastContainer />
-      </div>
-      </ShopProvider>
+            {/* Floating WhatsApp Button */}
+            <WhatsAppFloatingButton />
+
+            {/* Mobile iOS-style Bottom Navigation */}
+            <MobileBottomNav />
+
+            {/* Interactive Modals & Drawers */}
+            <ProductDetailModal />
+            <CartDrawer />
+            <WishlistDrawer />
+            <SearchModal />
+            <CheckoutModal />
+            <AdminPortal />
+
+            {/* Toast Notification Container */}
+            <ToastContainer />
+          </div>
+        </ShopProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

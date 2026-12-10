@@ -16,16 +16,20 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <aside
       aria-label="Mobile shopping actions"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F1D6E2] px-4 py-3 shadow-[0_-4px_20px_rgba(241,214,226,0.3)]"
+      className="md:hidden fixed bottom-2.5 inset-x-3 z-40 glass-antigravity glow-border-luxe pink-glow rounded-[24px] p-2.5"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {/* SHOP NOW Button */}
         <button
           onClick={handleShopNow}
-          className="flex-1 py-3 px-4 rounded-full bg-[#E94F91] hover:bg-[#C93673] text-white text-xs font-black tracking-[0.16em] uppercase shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+          className="relative overflow-hidden flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-[#E94F91] to-[#C93673] text-white text-xs font-black tracking-[0.16em] uppercase shadow-[0_6px_18px_rgba(233,79,145,0.38)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
         >
-          <span>SHOP NOW</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 w-1/2 h-full bg-white/25 skew-x-[-18deg] animate-button-shine pointer-events-none"
+          />
+          <span className="relative z-10">SHOP NOW</span>
+          <ArrowRight className="relative z-10 w-3.5 h-3.5" />
         </button>
 
         {/* WHATSAPP Button */}
@@ -33,7 +37,7 @@ export const MobileBottomNav: React.FC = () => {
           href="https://wa.me/923264238154"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex-1 py-3 px-4 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-black tracking-[0.16em] uppercase shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+          className="flex-1 py-3 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-black tracking-[0.16em] uppercase shadow-[0_6px_18px_rgba(37,211,102,0.35)] flex items-center justify-center gap-1.5 active:scale-95 transition-all"
         >
           <MessageCircle className="w-4 h-4 fill-white" />
           <span>WHATSAPP</span>

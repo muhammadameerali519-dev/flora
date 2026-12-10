@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'motion/react';
 import {
-  X, Lock, ShieldCheck, ShoppingBag, DollarSign, Package,
+  X, Lock, ShoppingBag, DollarSign, Package,
   MessageCircle, Plus, Eye, EyeOff, LogOut, RefreshCw, Trash2,
   Upload, Camera, Image as ImageIcon, Link as LinkIcon, Bell,
   Edit3, Check, KeyRound, Users, Save
 } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { FloraLogo } from './FloraLogo';
+import { LUXE_EASE } from './AntiGravityPrimitives';
 import { Product, OrderStatus, SiteSettings, SocialPost } from '../types';
 import { jewelryImg, handbagImg, beautyImg } from '../data/products';
 import { uploadImageToStorage } from '../services/storageService';
@@ -25,7 +27,6 @@ export const AdminPortal: React.FC = () => {
     isAdminLoggedIn,
     authReady,
     adminProfile,
-    loginWithGoogle,
     loginWithEmail,
     sendPasswordReset,
     adminLogout,
@@ -128,21 +129,6 @@ export const AdminPortal: React.FC = () => {
   }, [isAdminOpen, isAdminLoggedIn, activeTab]);
 
   if (!isAdminOpen) return null;
-
-  // Google Sign-In
-  const handleGoogleLogin = async () => {
-    if (isAuthBusy) return;
-    setLoginError('');
-    setLoginSuccess('');
-    setIsAuthBusy(true);
-    try {
-      await loginWithGoogle();
-    } catch (err) {
-      setLoginError(getFriendlyAuthError(err));
-    } finally {
-      setIsAuthBusy(false);
-    }
-  };
 
   // Email/Password Sign-In or Password Reset
   const handleEmailAuthSubmit = async (e: React.FormEvent) => {
@@ -407,8 +393,18 @@ export const AdminPortal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-white rounded-[28px] max-w-6xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#F1D6E2] relative flex flex-col">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#241B20]/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: LUXE_EASE }}
+        className="glass-antigravity glow-border-luxe pink-glow-lg bg-white/95 rounded-[28px] max-w-6xl w-full max-h-[92vh] overflow-y-auto relative flex flex-col"
+      >
         {/* Hidden input for quick card cover upload */}
         <input
           ref={editCardFileInputRef}
@@ -438,7 +434,7 @@ export const AdminPortal: React.FC = () => {
         />
 
         {/* Top Portal Bar */}
-        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md px-6 py-4 border-b border-[#F1D6E2] flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-xl px-6 py-4 border-b border-[#F1D6E2] flex items-center justify-between">
           <div className="flex items-center gap-3">
             <FloraLogo variant="icon-only" imageClassName="w-8 h-8 rounded-full" />
             <div>
@@ -446,7 +442,7 @@ export const AdminPortal: React.FC = () => {
                 <span className="text-xs font-black tracking-[0.2em] uppercase text-[#241B20]">
                   FLORA LUXE · ADMIN PORTAL
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#FFF0F6] text-[#E94F91] border border-[#F1D6E2]">
+                <span className="px-2.5 py-0.5 rounded-xl text-[9px] font-bold uppercase tracking-wider bg-[#FFF0F6] text-[#E94F91] border border-[#F1D6E2]">
                   {isAdminLoggedIn ? adminProfile?.role?.replace('_', ' ') : 'Firebase Protected'}
                 </span>
               </div>
@@ -463,7 +459,7 @@ export const AdminPortal: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveTab('notifications')}
-                  className="relative p-2 rounded-full border border-[#F1D6E2] text-[#241B20] hover:bg-[#FFF0F6] transition-colors"
+                  className="relative p-2 rounded-2xl border border-[#F1D6E2] text-[#241B20] hover:bg-[#FFF0F6] transition-colors"
                   title="Activity Notifications"
                 >
                   <Bell className="w-4 h-4" />
@@ -475,7 +471,7 @@ export const AdminPortal: React.FC = () => {
                 </button>
                 <button
                   onClick={() => adminLogout()}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#F1D6E2] text-xs font-bold text-[#806F77] hover:text-[#241B20] hover:bg-[#FFF0F6] transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border border-[#F1D6E2] text-xs font-bold text-[#806F77] hover:text-[#241B20] hover:bg-[#FFF0F6] transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign Out</span>
@@ -484,7 +480,7 @@ export const AdminPortal: React.FC = () => {
             )}
             <button
               onClick={() => setIsAdminOpen(false)}
-              className="p-2 rounded-full border border-[#F1D6E2] hover:bg-[#FFF0F6] text-[#241B20] transition-colors"
+              className="p-2 rounded-2xl border border-[#F1D6E2] hover:bg-[#FFF0F6] text-[#241B20] transition-colors"
               aria-label="Close admin portal"
             >
               <X className="w-5 h-5" />
@@ -503,9 +499,9 @@ export const AdminPortal: React.FC = () => {
             </div>
           ) : !isAdminLoggedIn ? (
             /* Firebase Admin Authentication Gate */
-            <div className="max-w-md mx-auto py-6">
+            <div className="max-w-md mx-auto py-8 glass-antigravity glow-border-luxe rounded-3xl p-6 sm:p-8 bg-white/80">
               <div className="text-center mb-6">
-                <div className="w-16 h-16 rounded-full bg-[#FFF0F6] border border-[#F1D6E2] flex items-center justify-center mx-auto mb-4 text-[#E94F91]">
+                <div className="w-16 h-16 rounded-2xl bg-[#FFF0F6] border border-[#F1D6E2] flex items-center justify-center mx-auto mb-4 text-[#E94F91] animate-levitate-gentle pink-glow">
                   {isResetMode ? <KeyRound className="w-7 h-7" /> : <Lock className="w-7 h-7" />}
                 </div>
                 <h3 className="text-2xl font-black text-[#241B20] uppercase tracking-tight">
@@ -528,29 +524,6 @@ export const AdminPortal: React.FC = () => {
                 <div className="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold leading-relaxed">
                   {loginSuccess}
                 </div>
-              )}
-
-              {/* Google Sign-In CTA */}
-              {!isResetMode && (
-                <>
-                  <button
-                    type="button"
-                    disabled={isAuthBusy}
-                    onClick={handleGoogleLogin}
-                    className="w-full py-3.5 px-4 rounded-full bg-[#241B20] hover:bg-black text-white text-xs font-bold tracking-[0.14em] uppercase shadow-md transition-all flex items-center justify-center gap-2.5 disabled:opacity-60"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#F8C9DC]" />
-                    <span>{isAuthBusy ? 'Authenticating...' : 'Continue with Google Admin'}</span>
-                  </button>
-
-                  <div className="flex items-center gap-3 my-5">
-                    <div className="h-[1px] bg-[#F1D6E2] flex-1" />
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#806F77]">
-                      Or Sign In With Email
-                    </span>
-                    <div className="h-[1px] bg-[#F1D6E2] flex-1" />
-                  </div>
-                </>
               )}
 
               <form onSubmit={handleEmailAuthSubmit} className="space-y-4">
@@ -609,7 +582,7 @@ export const AdminPortal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isAuthBusy}
-                  className="w-full py-3.5 rounded-full bg-[#E94F91] hover:bg-[#C93673] text-white text-xs font-bold tracking-[0.16em] uppercase shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
+                  className="btn-shimmer w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#E94F91] to-[#C93673] text-white text-xs font-bold tracking-[0.16em] uppercase pink-glow transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60"
                 >
                   {isAuthBusy
                     ? 'Please Wait...'
@@ -648,10 +621,10 @@ export const AdminPortal: React.FC = () => {
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                      className={`px-4 py-2 rounded-full text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                      className={`px-4 py-2 rounded-2xl text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap flex items-center gap-1.5 ${
                         activeTab === tab.id
-                          ? 'bg-[#E94F91] text-white shadow-sm'
-                          : 'bg-[#FFF0F6] text-[#806F77] hover:text-[#241B20]'
+                          ? 'bg-gradient-to-r from-[#E94F91] to-[#C93673] text-white pink-glow'
+                          : 'bg-[#FFF0F6]/80 text-[#806F77] hover:text-[#241B20] border border-[#F1D6E2]/60'
                       }`}
                     >
                       <span>{tab.label}</span>
@@ -755,7 +728,11 @@ export const AdminPortal: React.FC = () => {
                       <button
                         onClick={async () => {
                           if (window.confirm('Are you sure you want to delete all order logs from Firestore?')) {
-                            await clearAllOrders();
+                            try {
+                              await clearAllOrders();
+                            } catch (err) {
+                              showToast('Action Failed', err instanceof Error ? err.message : 'Could not clear orders');
+                            }
                           }
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors"
@@ -903,7 +880,11 @@ export const AdminPortal: React.FC = () => {
                                 'Are you sure you want to remove all products from Firestore?'
                               )
                             ) {
-                              await clearAllProducts();
+                              try {
+                                await clearAllProducts();
+                              } catch (err) {
+                                showToast('Action Failed', err instanceof Error ? err.message : 'Could not clear products');
+                              }
                             }
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition-colors"
@@ -996,10 +977,14 @@ export const AdminPortal: React.FC = () => {
                                 <input
                                   type="number"
                                   defaultValue={prod.price}
-                                  onBlur={(e) => {
+                                  onBlur={async (e) => {
                                     const val = Number(e.target.value);
                                     if (val > 0 && val !== prod.price) {
-                                      updateProduct({ ...prod, price: val });
+                                      try {
+                                        await updateProduct({ ...prod, price: val });
+                                      } catch (err) {
+                                        showToast('Update Failed', err instanceof Error ? err.message : 'Could not update price');
+                                      }
                                     }
                                   }}
                                   className="w-24 px-2 py-0.5 rounded-lg border border-[#F1D6E2] text-xs font-bold text-[#241B20] tabular-nums"
@@ -1013,9 +998,13 @@ export const AdminPortal: React.FC = () => {
                               <input
                                 type="checkbox"
                                 checked={!!prod.isBestseller}
-                                onChange={(e) =>
-                                  updateProduct({ ...prod, isBestseller: e.target.checked })
-                                }
+                                onChange={async (e) => {
+                                  try {
+                                    await updateProduct({ ...prod, isBestseller: e.target.checked });
+                                  } catch (err) {
+                                    showToast('Update Failed', err instanceof Error ? err.message : 'Could not update flag');
+                                  }
+                                }}
                                 className="rounded text-[#E94F91] focus:ring-[#E94F91]"
                               />
                               <span className="font-semibold text-[#806F77]">Bestseller</span>
@@ -1025,9 +1014,13 @@ export const AdminPortal: React.FC = () => {
                               <input
                                 type="checkbox"
                                 checked={!!prod.isNewArrival}
-                                onChange={(e) =>
-                                  updateProduct({ ...prod, isNewArrival: e.target.checked })
-                                }
+                                onChange={async (e) => {
+                                  try {
+                                    await updateProduct({ ...prod, isNewArrival: e.target.checked });
+                                  } catch (err) {
+                                    showToast('Update Failed', err instanceof Error ? err.message : 'Could not update flag');
+                                  }
+                                }}
                                 className="rounded text-[#E94F91] focus:ring-[#E94F91]"
                               />
                               <span className="font-semibold text-[#806F77]">New Arrival</span>
@@ -1410,9 +1403,13 @@ export const AdminPortal: React.FC = () => {
                           {adm.uid !== adminProfile?.uid && (
                             <button
                               onClick={async () => {
-                                await deleteAdminAccount(adm.uid);
-                                setAdminsList((prev) => prev.filter((a) => a.uid !== adm.uid));
-                                showToast('Admin Removed', adm.email);
+                                try {
+                                  await deleteAdminAccount(adm.uid);
+                                  setAdminsList((prev) => prev.filter((a) => a.uid !== adm.uid));
+                                  showToast('Admin Removed', adm.email);
+                                } catch (err) {
+                                  showToast('Action Failed', err instanceof Error ? err.message : 'Could not remove admin');
+                                }
                               }}
                               className="p-1.5 text-[#806F77] hover:text-red-600"
                               title="Revoke admin access"
@@ -1480,8 +1477,8 @@ export const AdminPortal: React.FC = () => {
 
         {/* Add / Edit Product Modal with Firebase Storage Upload */}
         {isProductModalOpen && (
-          <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-            <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#F1D6E2] max-h-[92vh] overflow-y-auto">
+          <div className="fixed inset-0 z-60 bg-[#241B20]/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+            <div className="glass-antigravity glow-border-luxe pink-glow-lg bg-white/95 rounded-3xl max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#F1D6E2]">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-[#FFF0F6] flex items-center justify-center text-[#E94F91]">
@@ -1788,7 +1785,7 @@ export const AdminPortal: React.FC = () => {
             </div>
           </div>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

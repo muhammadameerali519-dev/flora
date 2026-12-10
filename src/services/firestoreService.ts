@@ -112,11 +112,26 @@ export function subscribeToProducts(
   );
 }
 
+function sanitizeProductFields(product: Partial<Product>) {
+  return {
+    ...product,
+    ...(product.name !== undefined ? { name: product.name.trim().slice(0, 150) } : {}),
+    ...(product.tagline !== undefined ? { tagline: product.tagline.trim().slice(0, 250) } : {}),
+    ...(product.materials !== undefined ? { materials: product.materials.trim().slice(0, 300) } : {}),
+    ...(product.description !== undefined ? { description: product.description.trim().slice(0, 3000) } : {}),
+    ...(product.badge !== undefined ? { badge: product.badge.trim().slice(0, 40) } : {}),
+    ...(product.details !== undefined ? { details: product.details.slice(0, 20) } : {}),
+    ...(product.images !== undefined ? { images: product.images.slice(0, 10) } : {}),
+    ...(product.colors !== undefined ? { colors: product.colors.slice(0, 15) } : {}),
+    ...(product.sizes !== undefined ? { sizes: product.sizes.slice(0, 15) } : {}),
+  };
+}
+
 export async function createProductDoc(product: Product): Promise<void> {
   const path = `products/${product.id}`;
   try {
     const payload = stripUndefined({
-      ...product,
+      ...sanitizeProductFields(product),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -135,7 +150,7 @@ export async function updateProductDoc(product: Product): Promise<void> {
     void _id;
     void _createdAt;
     const payload = stripUndefined({
-      ...mutableFields,
+      ...sanitizeProductFields(mutableFields),
       updatedAt: serverTimestamp(),
     });
     await updateDoc(doc(db, 'products', product.id), payload);
@@ -474,7 +489,14 @@ export async function saveSiteSettingsDoc(settings: SiteSettings): Promise<void>
   const path = 'settings/site';
   try {
     const payload = stripUndefined({
-      ...settings,
+      brandIdentity: settings.brandIdentity.trim().slice(0, 150),
+      whatsappNumber: settings.whatsappNumber.trim().slice(0, 30),
+      deliveryCoverage: settings.deliveryCoverage.trim().slice(0, 150),
+      paymentPreference: settings.paymentPreference.trim().slice(0, 150),
+      instagramHandle: settings.instagramHandle.trim().slice(0, 80),
+      tiktokHandle: settings.tiktokHandle.trim().slice(0, 80),
+      ceoName: settings.ceoName.trim().slice(0, 120),
+      announcementText: settings.announcementText?.trim().slice(0, 240),
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'settings', 'site'), payload);
@@ -512,7 +534,12 @@ export async function upsertSocialPostDoc(post: SocialPost): Promise<void> {
   const path = `socialPosts/${post.id}`;
   try {
     await setDoc(doc(db, 'socialPosts', post.id), {
-      ...post,
+      id: post.id,
+      handle: post.handle.trim().slice(0, 60),
+      image: post.image.trim().slice(0, 1000),
+      caption: post.caption.trim().slice(0, 500),
+      likes: post.likes.trim().slice(0, 20),
+      order: Number(post.order) || 0,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

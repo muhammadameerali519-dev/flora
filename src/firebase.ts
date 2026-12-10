@@ -1,36 +1,54 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, setPersistence, browserLocalPersistence } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  doc,
+  getDocFromServer,
+  Firestore,
+} from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
-import firebaseAppletConfig from '../firebase-applet-config.json';
 
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || firebaseAppletConfig.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || firebaseAppletConfig.authDomain,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || firebaseAppletConfig.projectId,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || firebaseAppletConfig.storageBucket,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseAppletConfig.messagingSenderId,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || firebaseAppletConfig.appId,
-  firestoreDatabaseId:
-    import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || firebaseAppletConfig.firestoreDatabaseId,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyC2dXXoOD1JXuWO09TwEZKu6v87DVXFv10',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'flora-luxe-20749.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'flora-luxe-20749',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'flora-luxe-20749.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '636352520810',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:636352520810:web:4e12085da5213ff9366013',
+  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || '',
 };
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-// Persist admin session cleanly across reloads
+// Persist auth session cleanly across browser reloads
 setPersistence(auth, browserLocalPersistence).catch((err) => {
   console.warn('Auth persistence setup notice:', err);
 });
 
-// CRITICAL: Initialize Firestore with the provisioned named database ID
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+// Initialize Cloud Firestore with multi-tab persistent local cache so user & catalog data stays saved
+function initPersistentDb(): Firestore {
+  try {
+    const cacheConfig = {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    };
+    return firebaseConfig.firestoreDatabaseId
+      ? initializeFirestore(app, cacheConfig, firebaseConfig.firestoreDatabaseId)
+      : initializeFirestore(app, cacheConfig);
+  } catch {
+    return firebaseConfig.firestoreDatabaseId
+      ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+      : getFirestore(app);
+  }
+}
 
+export const db: Firestore = initPersistentDb();
 export const storage = getStorage(app);
 
 let connectionChecked = false;
@@ -46,7 +64,6 @@ export async function testConnection(): Promise<boolean> {
       console.error('Firestore connection failed: Please check your Firebase configuration.');
       return false;
     }
-    // A permission-denied or not-found response still confirms live server reachability
     return true;
   }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MessageCircle, Mail, Phone, Instagram, Send, CheckCircle2 } from 'lucide-react';
-import { FloraLogo } from './FloraLogo';
 import { useShop } from '../context/ShopContext';
+import { AntiGravityReveal, AntiGravityTiltCard, MagneticWrapper } from './AntiGravityPrimitives';
 
 const TikTokIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -12,11 +12,26 @@ const TikTokIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
 export const ContactSection: React.FC = () => {
   const { addInquiry, showToast } = useShop();
 
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    message: '',
+  const [formData, setFormData] = useState(() => {
+    const defaults = {
+      name: '',
+      phone: '',
+      email: '',
+      message: '',
+    };
+    try {
+      const saved = localStorage.getItem('flora_luxe_customer_profile_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          name: parsed.fullName || parsed.name || '',
+          phone: parsed.phone || '',
+          email: parsed.email || '',
+          message: '',
+        };
+      }
+    } catch {}
+    return defaults;
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -36,6 +51,19 @@ export const ContactSection: React.FC = () => {
         email: formData.email,
         message: formData.message,
       });
+      try {
+        const prevRaw = localStorage.getItem('flora_luxe_customer_profile_v2');
+        const prev = prevRaw ? JSON.parse(prevRaw) : {};
+        localStorage.setItem(
+          'flora_luxe_customer_profile_v2',
+          JSON.stringify({
+            ...prev,
+            fullName: formData.name || prev.fullName,
+            phone: formData.phone || prev.phone,
+            email: formData.email || prev.email,
+          })
+        );
+      } catch {}
       setSubmitted(true);
       showToast('Inquiry Sent', 'Your message has been delivered to our concierge');
     } catch {
@@ -53,30 +81,33 @@ export const ContactSection: React.FC = () => {
   )}`;
 
   return (
-    <section id="contact" className="py-24 bg-white relative border-t border-[#F1D6E2]/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="contact" className="py-24 bg-transparent relative border-t border-[#F1D6E2]/50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className="text-center max-w-xl mx-auto mb-16">
-          <span className="text-[12px] sm:text-[13px] font-bold tracking-[0.18em] uppercase text-[#E94F91] block mb-2">
+        <AntiGravityReveal className="text-center max-w-xl mx-auto mb-16">
+          <span className="inline-block px-4 py-1 rounded-full bg-[#FFF0F6] border border-[#F8C9DC] text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase text-[#E94F91] mb-3">
             CONCIERGE & INQUIRIES
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#241B20] tracking-[-0.03em] uppercase">
             LET'S CONNECT
           </h2>
-          <div className="w-16 h-[2.5px] bg-[#E94F91] mx-auto mt-4 rounded-full" />
+          <div className="w-20 h-[3px] bg-gradient-to-r from-[#F8C9DC] via-[#E94F91] to-[#F8C9DC] mx-auto mt-4 rounded-full shadow-[0_0_12px_rgba(233,79,145,0.45)]" />
           <p className="mt-4 text-sm text-[#806F77] font-medium">
             Our private client concierge is ready to assist with sizing, bespoke styling, or order guidance.
           </p>
-        </div>
+        </AntiGravityReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
           {/* Left Column: Direct Channels & WhatsApp Card */}
-          <div className="lg:col-span-5 space-y-6">
-            {/* VIP WhatsApp Card */}
-            <div className="p-8 rounded-[28px] bg-gradient-to-br from-[#FFF0F6] to-[#FDE7F1] border border-[#F1D6E2] shadow-sm relative overflow-hidden">
+          <AntiGravityReveal delay={0.08} className="lg:col-span-5 space-y-6">
+            <AntiGravityTiltCard
+              maxTilt={5}
+              className="p-8 rounded-[28px] glass-antigravity glow-border-luxe pink-glow relative overflow-hidden"
+            >
+              <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#E94F91]/15 blur-3xl pointer-events-none animate-aura-breathe" />
               <div className="relative z-10">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-white/60 text-[#25D366] text-[11px] tracking-wider uppercase font-bold mb-4 shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/90 border border-[#F1D6E2] text-[#25D366] text-[11px] tracking-wider uppercase font-bold mb-4 shadow-sm">
+                  <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse shadow-[0_0_8px_#25D366]" />
                   Instant Direct WhatsApp
                 </div>
 
@@ -93,20 +124,22 @@ export const ContactSection: React.FC = () => {
                   <span>+92 326 4238154</span>
                 </div>
 
-                <a
-                  href="https://wa.me/923264238154?text=Hi%20FLORA%20LUXE,%20I%20would%20like%20to%20connect%20with%20your%20concierge."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2.5 w-full py-4 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold tracking-[0.18em] uppercase shadow-[0_8px_25px_rgba(37,211,102,0.35)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <MessageCircle className="w-4 h-4 fill-white" />
-                  <span>CHAT ON WHATSAPP</span>
-                </a>
+                <MagneticWrapper className="w-full" strength={0.18}>
+                  <a
+                    href="https://wa.me/923264238154?text=Hi%20FLORA%20LUXE,%20I%20would%20like%20to%20connect%20with%20your%20concierge."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2.5 w-full py-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold tracking-[0.18em] uppercase shadow-[0_10px_28px_rgba(37,211,102,0.38)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    <MessageCircle className="w-4 h-4 fill-white" />
+                    <span>CHAT ON WHATSAPP</span>
+                  </a>
+                </MagneticWrapper>
               </div>
-            </div>
+            </AntiGravityTiltCard>
 
             {/* Official Channels Card */}
-            <div className="p-8 rounded-[28px] bg-white border border-[#F1D6E2] shadow-sm space-y-5">
+            <div className="p-8 rounded-[28px] glass-antigravity glow-border-luxe space-y-5">
               <h4 className="text-xs font-black tracking-[0.2em] uppercase text-[#241B20] pb-3 border-b border-[#F1D6E2]">
                 OFFICIAL CHANNELS
               </h4>
@@ -151,14 +184,14 @@ export const ContactSection: React.FC = () => {
                 </span>
               </div>
             </div>
-          </div>
+          </AntiGravityReveal>
 
           {/* Right Column: Contact Inquiry Form */}
-          <div className="lg:col-span-7">
-            <div className="p-8 sm:p-10 rounded-[28px] bg-white border border-[#F1D6E2] shadow-[0_10px_35px_rgba(241,214,226,0.3)]">
+          <AntiGravityReveal delay={0.14} className="lg:col-span-7">
+            <div className="p-8 sm:p-10 rounded-[28px] glass-antigravity glow-border-luxe pink-glow">
               {submitted ? (
                 <div className="text-center py-12">
-                  <div className="w-16 h-16 rounded-full bg-[#FFF0F6] border border-[#F1D6E2] flex items-center justify-center mx-auto mb-4 text-[#E94F91]">
+                  <div className="w-16 h-16 rounded-2xl bg-[#FFF0F6] border border-[#F1D6E2] flex items-center justify-center mx-auto mb-4 text-[#E94F91] animate-levitate-gentle">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <h3 className="text-2xl font-black text-[#241B20] mb-2 uppercase tracking-wide">
@@ -172,7 +205,7 @@ export const ContactSection: React.FC = () => {
                       href={whatsappDirectUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-6 py-3.5 rounded-full bg-[#25D366] text-white text-xs font-bold tracking-wider uppercase inline-flex items-center justify-center gap-2"
+                      className="px-6 py-3.5 rounded-2xl bg-[#25D366] text-white text-xs font-bold tracking-wider uppercase inline-flex items-center justify-center gap-2 shadow-md"
                     >
                       <MessageCircle className="w-4 h-4" />
                       Forward to WhatsApp Now
@@ -182,7 +215,7 @@ export const ContactSection: React.FC = () => {
                         setSubmitted(false);
                         setFormData({ name: '', phone: '', email: '', message: '' });
                       }}
-                      className="px-6 py-3.5 rounded-full bg-[#FFF0F6] text-[#E94F91] text-xs font-bold tracking-wider uppercase"
+                      className="px-6 py-3.5 rounded-2xl bg-[#FFF0F6] text-[#E94F91] text-xs font-bold tracking-wider uppercase"
                     >
                       Send Another Inquiry
                     </button>
@@ -216,7 +249,7 @@ export const ContactSection: React.FC = () => {
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="e.g. Sophia Montgomery"
-                        className="w-full px-4 py-3.5 rounded-xl border border-[#F1D6E2] bg-[#FFF9FC] text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] transition-colors"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-[#F1D6E2] bg-white/80 text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] focus:ring-2 focus:ring-[#E94F91]/20 transition-all"
                       />
                     </div>
 
@@ -230,7 +263,7 @@ export const ContactSection: React.FC = () => {
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="+92 300 0000000"
-                        className="w-full px-4 py-3.5 rounded-xl border border-[#F1D6E2] bg-[#FFF9FC] text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] transition-colors"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-[#F1D6E2] bg-white/80 text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] focus:ring-2 focus:ring-[#E94F91]/20 transition-all"
                       />
                     </div>
                   </div>
@@ -245,7 +278,7 @@ export const ContactSection: React.FC = () => {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="sophia@example.com"
-                      className="w-full px-4 py-3.5 rounded-xl border border-[#F1D6E2] bg-[#FFF9FC] text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] transition-colors"
+                      className="w-full px-4 py-3.5 rounded-2xl border border-[#F1D6E2] bg-white/80 text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] focus:ring-2 focus:ring-[#E94F91]/20 transition-all"
                     />
                   </div>
 
@@ -259,31 +292,37 @@ export const ContactSection: React.FC = () => {
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Tell us about the pieces you are interested in or bespoke requirements..."
-                      className="w-full px-4 py-3.5 rounded-xl border border-[#F1D6E2] bg-[#FFF9FC] text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] transition-colors resize-none"
+                      className="w-full px-4 py-3.5 rounded-2xl border border-[#F1D6E2] bg-white/80 text-xs text-[#241B20] focus:outline-none focus:border-[#E94F91] focus:ring-2 focus:ring-[#E94F91]/20 transition-all resize-none"
                     />
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="flex-1 py-4 rounded-full bg-[#E94F91] hover:bg-[#C93673] text-white text-xs font-bold tracking-[0.2em] uppercase shadow-[0_8px_20px_rgba(233,79,145,0.35)] transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        <span>TRANSMITTING INQUIRY...</span>
-                      ) : (
-                        <>
-                          <Send className="w-3.5 h-3.5" />
-                          <span>SEND MESSAGE</span>
-                        </>
-                      )}
-                    </button>
+                    <MagneticWrapper className="flex-1" strength={0.18}>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="group relative w-full py-4 rounded-2xl bg-gradient-to-r from-[#E94F91] to-[#C93673] text-white text-xs font-bold tracking-[0.2em] uppercase shadow-[0_10px_28px_rgba(233,79,145,0.4)] hover:shadow-[0_14px_34px_rgba(233,79,145,0.55)] transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 overflow-hidden"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 w-1/2 h-full bg-white/25 skew-x-[-18deg] animate-button-shine pointer-events-none"
+                        />
+                        {isSubmitting ? (
+                          <span className="relative z-10">TRANSMITTING INQUIRY...</span>
+                        ) : (
+                          <>
+                            <Send className="relative z-10 w-3.5 h-3.5" />
+                            <span className="relative z-10">SEND MESSAGE</span>
+                          </>
+                        )}
+                      </button>
+                    </MagneticWrapper>
 
                     <a
                       href={whatsappDirectUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-6 py-4 rounded-full bg-white text-[#241B20] border border-[#F1D6E2] hover:bg-[#FFF0F6] text-xs font-bold tracking-[0.16em] uppercase text-center transition-colors shadow-sm"
+                      className="px-6 py-4 rounded-2xl glass-antigravity text-[#241B20] hover:text-[#E94F91] text-xs font-bold tracking-[0.16em] uppercase text-center transition-colors"
                     >
                       CHAT ON WHATSAPP
                     </a>
@@ -291,7 +330,7 @@ export const ContactSection: React.FC = () => {
                 </form>
               )}
             </div>
-          </div>
+          </AntiGravityReveal>
         </div>
       </div>
     </section>

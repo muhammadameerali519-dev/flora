@@ -14,7 +14,6 @@ import { SOCIAL_POSTS as DEFAULT_SOCIAL_POSTS } from '../data/products';
 import {
   AdminProfile,
   subscribeAuthState,
-  loginWithGoogleAdmin,
   loginWithEmailAdmin,
   resetAdminPassword,
   logoutAdmin,
@@ -142,7 +141,6 @@ interface ShopContextType {
   isAdminOpen: boolean;
   setIsAdminOpen: (open: boolean) => void;
   isAdminLoggedIn: boolean;
-  loginWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   adminLogout: () => Promise<void>;
@@ -234,15 +232,16 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, []);
 
-  // 2. Subscribe to public storefront catalog, social posts, and site settings
+  // 2. Subscribe to public storefront catalog, social posts, and site settings once authReady
   useEffect(() => {
+    if (!authReady) return;
+
     const unsubProducts = subscribeToProducts(
       (items) => {
         setProducts(items);
         setIsCatalogLoading(false);
       },
-      (err) => {
-        console.error('Products stream error:', err);
+      () => {
         setIsCatalogLoading(false);
       }
     );
@@ -255,8 +254,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSocialPosts(DEFAULT_FALLBACK_SOCIAL);
         }
       },
-      (err) => {
-        console.warn('Social posts listener fallback active:', err.message);
+      () => {
+        // Fallback gallery remains active if rules deny public read
       }
     );
 
@@ -266,8 +265,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setSiteSettings(settings);
         }
       },
-      (err) => {
-        console.warn('Site settings listener notice:', err.message);
+      () => {
+        // Default site settings remain active if rules deny public read
       }
     );
 
@@ -276,7 +275,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubSocial();
       unsubSettings();
     };
-  }, []);
+  }, [authReady]);
 
   // 3. Subscribe to Admin-only PII collections ONLY when authReady && verified admin
   useEffect(() => {
@@ -521,12 +520,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
 
   // Firebase Auth Handlers
-  const loginWithGoogle = async () => {
-    const { profile } = await loginWithGoogleAdmin();
-    setAdminProfile(profile);
-    showToast('Welcome, Administrator', `Signed in as ${profile.email}`);
-  };
-
   const loginWithEmail = async (email: string, pass: string) => {
     const { profile } = await loginWithEmailAdmin(email, pass);
     setAdminProfile(profile);
@@ -607,7 +600,6 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAdminOpen,
         setIsAdminOpen,
         isAdminLoggedIn,
-        loginWithGoogle,
         loginWithEmail,
         sendPasswordReset,
         adminLogout,

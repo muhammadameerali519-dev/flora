@@ -1,8 +1,8 @@
 import {
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   sendPasswordResetEmail,
+  sendEmailVerification,
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
@@ -16,7 +16,7 @@ import {
   limit,
   serverTimestamp,
 } from 'firebase/firestore';
-import { auth, db, googleProvider } from '../firebase';
+import { auth, db } from '../firebase';
 import { OperationType, handleFirestoreError } from './firebaseErrors';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = '80880q0q0@gmail.com';
@@ -88,27 +88,20 @@ export async function verifyAdminRole(user: User | null): Promise<AdminProfile |
   return null;
 }
 
-export async function loginWithGoogleAdmin(): Promise<{ user: User; profile: AdminProfile }> {
-  const result = await signInWithPopup(auth, googleProvider);
-  const profile = await verifyAdminRole(result.user);
-  if (!profile) {
-    await signOut(auth);
-    throw new Error(
-      `Access denied: ${result.user.email || 'This account'} is not registered as an authorized FLORA LUXE administrator.`
-    );
-  }
-  return { user: result.user, profile };
-}
-
 export async function loginWithEmailAdmin(
   email: string,
   password: string
 ): Promise<{ user: User; profile: AdminProfile }> {
   const result = await signInWithEmailAndPassword(auth, email.trim(), password);
   if (!result.user.emailVerified) {
+    try {
+      await sendEmailVerification(result.user);
+    } catch {
+      // Ignore rate-limit or duplicate send errors
+    }
     await signOut(auth);
     throw new Error(
-      'Your email address is not verified yet. Please verify your email or sign in using Google.'
+      `Your email address is not verified yet. A verification link has been sent to ${result.user.email || 'your inbox'} — please verify your email and sign in again.`
     );
   }
   const profile = await verifyAdminRole(result.user);
